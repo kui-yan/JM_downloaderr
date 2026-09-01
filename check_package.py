@@ -19,4 +19,3 @@ else:
     install_package("jmcomic")
     print("已经安装好了，可以使用这个功能了")
 
-    import jmcomic
