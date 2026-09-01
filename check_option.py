@@ -110,16 +110,13 @@ dir_rule:
   # {}大括号里的内容同样是写 Axxx 或 Pxxx，其他语法自行参考python f-string的语法
 """
 
-print("正在检查文件完整性")
 path = Path(file_path)
 
 if path.is_file():
-    print("文件完整")
+    pass
 else:
-    print("文件缺失，正在修复")
     # 确保父目录存在
     path.parent.mkdir(parents=True, exist_ok=True)
     # 直接用文本写入，保留注释和格式
     with open(path, 'w', encoding='utf-8') as f:
         f.write(option_data)
-    print("文件已修复")
