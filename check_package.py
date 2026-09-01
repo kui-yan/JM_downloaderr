@@ -1,7 +1,5 @@
 import subprocess
 import sys
-import os
-from pathlib import Path
 
 
 def check_lib(import_name):
@@ -18,9 +16,15 @@ def install_package(package_name):
 
 try:
     import jmcomic
-    import yaml
     print("依赖条件已满足，可以使用了")
 except ModuleNotFoundError:
     install_package("jmcomic")
+    print("已经安装好了，可以使用这个功能了")
+
+try:
+    import yaml
+    print("依赖条件已满足，可以使用了")
+except ModuleNotFoundError:
+    install_package("yaml")
     print("已经安装好了，可以使用这个功能了")
 
