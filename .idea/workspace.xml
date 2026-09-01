@@ -4,9 +4,7 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b0c4a2a7-f293-475a-99a9-3009d8ec6d6f" name="更改" comment="添加了检查软件设置文件">
-      <change beforePath="$PROJECT_DIR$/.idea/JM_downloader.iml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/JM_downloader.iml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+    <list default="true" id="b0c4a2a7-f293-475a-99a9-3009d8ec6d6f" name="更改" comment="修改了导入包的模块">
       <change beforePath="$PROJECT_DIR$/check_package.py" beforeDir="false" afterPath="$PROJECT_DIR$/check_package.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -159,7 +157,23 @@
       <option name="project" value="LOCAL" />
       <updated>1788272073620</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="修改了导入包的模块">
+      <option name="closed" value="true" />
+      <created>1788272335317</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1788272335317</updated>
+    </task>
+    <task id="LOCAL-00007" summary="修改了导入包的模块">
+      <option name="closed" value="true" />
+      <created>1788272510270</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1788272510270</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -169,6 +183,7 @@
     <MESSAGE value="第一次添加" />
     <MESSAGE value="还没写主要内容" />
     <MESSAGE value="添加了检查软件设置文件" />
-    <option name="LAST_COMMIT_MESSAGE" value="添加了检查软件设置文件" />
+    <MESSAGE value="修改了导入包的模块" />
+    <option name="LAST_COMMIT_MESSAGE" value="修改了导入包的模块" />
   </component>
 </project>

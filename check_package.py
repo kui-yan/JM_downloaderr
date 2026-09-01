@@ -14,17 +14,15 @@ def install_package(package_name):
     subprocess.check_call([sys.executable, "-m", "pip", "install", package_name])
 
 
+print("正在检查文件完整性")
+
+
 try:
     import jmcomic
-    print("依赖条件已满足，可以使用了")
 except ModuleNotFoundError:
     install_package("jmcomic")
-    print("已经安装好了，可以使用这个功能了")
 
 try:
     import yaml
-    print("依赖条件已满足，可以使用了")
 except ModuleNotFoundError:
     install_package("pyyaml")
-    print("已经安装好了，可以使用这个功能了")
-
