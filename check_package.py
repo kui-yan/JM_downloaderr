@@ -1,5 +1,9 @@
 import subprocess
 import sys
+import jmcomic
+import os
+import yaml
+from pathlib import Path
 
 def check_lib(import_name):
     try:
