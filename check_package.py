@@ -25,6 +25,6 @@ try:
     import yaml
     print("依赖条件已满足，可以使用了")
 except ModuleNotFoundError:
-    install_package("yaml")
+    install_package("pyyaml")
     print("已经安装好了，可以使用这个功能了")
 
