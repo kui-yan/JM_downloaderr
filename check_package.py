@@ -11,7 +11,11 @@ def check_lib(import_name):
 
 
 def install_package(package_name):
-    subprocess.check_call([sys.executable, "-m", "pip", "install", package_name])
+    try:
+        subprocess.check_call([sys.executable, "-m", "pip", "install", package_name])
+    except subprocess.CalledProcessError:
+        print(f"❌ 安装 {package_name} 失败，请检查网络或手动安装。")
+        sys.exit(1)
 
 
 try:
