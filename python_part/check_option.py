@@ -1,7 +1,8 @@
 from pathlib import Path
 
+from app_paths import OPTION_YML
 
-file_path = "option.yml"
+file_path = str(OPTION_YML)
 
 # 你的 YAML 内容（纯文本，包含注释）
 option_data = """# 开启jmcomic的日志输出，默认为true

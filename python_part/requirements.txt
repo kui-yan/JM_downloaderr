@@ -1,0 +1,5 @@
+jmcomic
+pyyaml
+Pillow
+fastapi
+uvicorn[standard]
