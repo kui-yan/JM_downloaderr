@@ -4,6 +4,7 @@
     <exclude-output />
     <content url="file://$MODULE_DIR$">
       <excludeFolder url="file://$MODULE_DIR$/.venv" />
+      <excludeFolder url="file://$MODULE_DIR$/.venv" />
       <excludeFolder url="file://$MODULE_DIR$/python_part/.venv" />
     </content>
     <orderEntry type="jdk" jdkName="E:\project\JM_downloader\.venv" jdkType="Python SDK" />

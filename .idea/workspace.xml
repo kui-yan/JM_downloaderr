@@ -4,12 +4,9 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="b0c4a2a7-f293-475a-99a9-3009d8ec6d6f" name="更改" comment="整理了文件位置。看起来更加清爽了">
-      <change afterPath="$PROJECT_DIR$/python_part/requirements.txt" afterDir="false" />
+    <list default="true" id="b0c4a2a7-f293-475a-99a9-3009d8ec6d6f" name="更改" comment="让AI帮忙修改了文件">
+      <change beforePath="$PROJECT_DIR$/.idea/misc.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/misc.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/python_part/check_option.py" beforeDir="false" afterPath="$PROJECT_DIR$/python_part/check_option.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/python_part/database.py" beforeDir="false" afterPath="$PROJECT_DIR$/python_part/database.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/python_part/downloader.py" beforeDir="false" afterPath="$PROJECT_DIR$/python_part/downloader.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -58,6 +55,11 @@
     &quot;settings.editor.selected.configurable&quot;: &quot;configurable.group.editor&quot;
   }
 }</component>
+  <component name="RecentsManager">
+    <key name="MoveFile.RECENT_KEYS">
+      <recent name="E:\project\JM_downloader" />
+    </key>
+  </component>
   <component name="RunManager" selected="Python.check_option">
     <configuration name="check_option" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
       <module name="JM_downloader" />
@@ -252,7 +254,15 @@
       <option name="project" value="LOCAL" />
       <updated>1788314342679</updated>
     </task>
-    <option name="localTasksCounter" value="17" />
+    <task id="LOCAL-00017" summary="让AI帮忙修改了文件">
+      <option name="closed" value="true" />
+      <created>1788315987457</created>
+      <option name="number" value="00017" />
+      <option name="presentableId" value="LOCAL-00017" />
+      <option name="project" value="LOCAL" />
+      <updated>1788315987457</updated>
+    </task>
+    <option name="localTasksCounter" value="18" />
     <servers />
   </component>
   <component name="TypeScriptGeneratedFilesManager">
@@ -266,6 +276,7 @@
     <MESSAGE value="增加了下载模块" />
     <MESSAGE value="增加了保存位置" />
     <MESSAGE value="整理了文件位置。看起来更加清爽了" />
-    <option name="LAST_COMMIT_MESSAGE" value="整理了文件位置。看起来更加清爽了" />
+    <MESSAGE value="让AI帮忙修改了文件" />
+    <option name="LAST_COMMIT_MESSAGE" value="让AI帮忙修改了文件" />
   </component>
 </project>
