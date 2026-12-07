@@ -1,0 +1,148 @@
+"""
+core 层测试（不涉及界面）：
+
+    .venv\\Scripts\\python.exe tools\\core_tests.py
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from jm_downloader.paths import ensure_dirs  # noqa: E402
+
+ensure_dirs()
+
+from jm_downloader.core import exporter, files, library, storage  # noqa: E402
+from jm_downloader.core import jm  # noqa: E402
+from jm_downloader.core.settings import get_download_dir, set_download_dir  # noqa: E402
+
+
+def check(cond: bool, message: str) -> None:
+    print(("  ✓ " if cond else "  ✗ ") + message)
+    if not cond:
+        raise SystemExit(f"测试失败: {message}")
+
+
+def test_natural_sort() -> None:
+    print("[1] 自然排序")
+    names = ["10.png", "2.png", "1.png", "00003.png", "00012.png", "1.jpg"]
+    ordered = sorted(names, key=lambda n: files.natural_key(n))
+    print("   ", ordered)
+    check(ordered == ["1.jpg", "1.png", "2.png", "00003.png", "10.png", "00012.png"], "1,2,3,10,12 顺序正确")
+    chapter_dirs = ["第10话 a", "第2话 b", "第1话 c", "第16话 d"]
+    ordered_dirs = sorted(chapter_dirs, key=lambda n: files.natural_key(n))
+    check(ordered_dirs == ["第1话 c", "第2话 b", "第10话 a", "第16话 d"], "章节文件夹按数字排序")
+
+
+def test_ids() -> None:
+    print("[2] 车牌号解析")
+    check(jm.extract_album_ids("JM1493634, 123 jm456") == ["1493634", "123", "456"], "多车牌号提取")
+    check(jm.normalize_album_id("jm00") is None, "非法车牌号返回 None")
+    check(jm.normalize_album_id("JM12345") == "12345", "JM 前缀去掉")
+
+
+def test_album_listing() -> None:
+    print("[3] 页面枚举")
+    album = library.get_album("1493634")
+    if album is None:
+        print("    （跳过：仓库里没有 1493634）")
+        return
+    base = get_download_dir()
+    pages = files.list_album_pages(base, album.album_dir(base), album.chapters)
+    check(len(pages) == album.page_count, f"页面数 {len(pages)} == 数据库 {album.page_count}")
+    # 第 1 章第 1 页应是 00001.png，第 2 章第 1 页应紧跟第 1 章最后一页
+    first_chapter = [p for p in pages if album.chapters[0] in p.parts]
+    check(first_chapter[0].name == "00001.png", "第一页是 00001.png")
+    check(len(first_chapter) == 121, f"第 1 章 {len(first_chapter)} 页")
+    second_first = pages[len(first_chapter)]
+    check(album.chapters[1] in second_first.parts and second_first.name == "00001.png", "第 2 章紧随其后")
+    # 缺失文件夹
+    missing = library.Album(id="0", name="x", title="x", dir="不存在的文件夹")
+    check(files.list_album_pages(base, missing.album_dir(base), []) == [], "缺失文件夹返回空列表")
+
+
+def test_export_shelf(albums: list[library.Album]) -> None:
+    print("[4] 导出漫画架")
+    tmp = Path(tempfile.mkdtemp(prefix="jm_shelf_"))
+    j = exporter.export_shelf(albums, tmp / "shelf.json")
+    data = json.loads(j.read_text("utf-8"))
+    check(data and data[0]["id"] == albums[0].id and data[0]["name"] == albums[0].name, "JSON 名单与车牌号一一对应")
+    c = exporter.export_shelf(albums, tmp / "shelf.csv")
+    check(c.read_text("utf-8-sig").splitlines()[0] == "车牌号,名字", "CSV 表头")
+    t = exporter.export_shelf(albums, tmp / "shelf.txt")
+    check(t.read_text("utf-8").startswith(f"JM{albums[0].id}\t"), "TXT 制表符分隔")
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_export_7z() -> None:
+    print("[5] 导出本子（7z）")
+    import py7zr
+    tmp = Path(tempfile.mkdtemp(prefix="jm_7z_"))
+    base = tmp / "downloads"
+    album_dir = base / "测试本子"
+    (album_dir / "第1话 测试").mkdir(parents=True)
+    src = Path("E:/download/Comic")
+    sample = sorted(src.rglob("00001.png"))[:1]
+    for i in range(3):
+        shutil.copy(sample[0], album_dir / "第1话 测试" / f"{i + 1}.png")
+    album = library.Album(id="999", name="测试本子", title="t", dir="测试本子", chapters=["第1话 测试"])
+
+    out = tmp / "out"
+    produced = exporter.export_albums([album], base, out, compress=False)
+    check(len(produced) == 1 and produced[0].name == "测试本子.7z", "仅打包模式生成 .7z")
+    with py7zr.SevenZipFile(produced[0]) as z:
+        names = z.getnames()
+    check(sorted(names) == ["测试本子", "测试本子/第1话 测试"] + sorted(f"测试本子/第1话 测试/{i}.png" for i in (1, 2, 3)),
+          f"压缩包内容正确: {sorted(names)}")
+
+    produced = exporter.export_albums([album], base, out / "lzma", compress=True)
+    check(len(produced) == 1, "LZMA2 压缩模式生成 .7z")
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+def test_move_download_dir() -> None:
+    print("[6] 修改下载位置（在临时目录里模拟）")
+    tmp = Path(tempfile.mkdtemp(prefix="jm_move_"))
+    old_base = tmp / "old"
+    new_base = tmp / "new"
+    album_dir = old_base / "测试本子"
+    (album_dir / "第1话 测试").mkdir(parents=True)
+    (album_dir / "第1话 测试" / "1.png").write_bytes(b"x")
+    (album_dir / "第1话 测试" / "2.png").write_bytes(b"x")
+    album = library.Album(id="1", name="测试本子", title="t", dir="测试本子", chapters=["第1话 测试"])
+
+    original = get_download_dir()
+    try:
+        set_download_dir(old_base)
+        problems = storage.move_download_dir(new_base, [album])
+        check(not problems, f"无错误: {problems}")
+        check((new_base / "测试本子" / "第1话 测试" / "1.png").is_file(), "文件已移动到新位置")
+        check(not (old_base / "测试本子").exists(), "旧位置已清空")
+        check(get_download_dir().resolve() == new_base.resolve(), "option.yml 已更新")
+        # 再次移动回旧位置（目标已存在同名文件夹时合并）
+        set_download_dir(old_base)
+        storage.move_download_dir(new_base, [album])
+        check((new_base / "测试本子" / "第1话 测试" / "2.png").is_file(), "合并移动成功")
+    finally:
+        set_download_dir(original)
+        shutil.rmtree(tmp, ignore_errors=True)
+    check(get_download_dir() == original, "option.yml 已恢复")
+
+
+if __name__ == "__main__":
+    test_natural_sort()
+    test_ids()
+    test_album_listing()
+    albums = library.list_albums()
+    if albums:
+        test_export_shelf(albums)
+    test_export_7z()
+    test_move_download_dir()
+    print("\n全部通过")

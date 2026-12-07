@@ -1,11 +1,4 @@
-from pathlib import Path
-
-from app_paths import OPTION_YML
-
-file_path = str(OPTION_YML)
-
-# 你的 YAML 内容（纯文本，包含注释）
-option_data = """# 开启jmcomic的日志输出，默认为true
+# 开启jmcomic的日志输出，默认为true
 # 对日志有需求的可进一步参考文档 → https://jmcomic.readthedocs.io/en/latest/tutorial/11_log_custom/
 log: true
 
@@ -23,17 +16,20 @@ client:
   # 所以配置是一个dict结构，key是impl的值，value是域名列表，表示这个impl走这些域名。
   # 域名列表的使用顺序是：先用第一个域名，如果第一个域名重试n次失败，则换下一个域名重试，以此类推。
   # 下面是示例：（注意下面这些域名可能会过时，不一定能用）
+  # 注意：顺序很重要。不可用的域名排第一时，每次请求都要先失败重试若干次才会切换，
+  # 所以这里把实测可用的域名放在了最前面。
   domain:
     html:
       - 18comic.vip
       - 18comic.org
 
     api:
-      - www.cdnhjk.net
       - www.cdngwc.cc
+      - www.cdnutc.club
+      - www.cdnutc.cc
       - www.cdngwc.net
       - www.cdngwc.club
-      - www.cdnutc.me
+      - www.cdnhjk.net
 
   # retry_times: 请求失败重试次数，默认为5
   retry_times: 5
@@ -80,7 +76,7 @@ download:
 
 # 文件夹规则配置，决定图片文件存放在你的电脑上的哪个文件夹
 dir_rule:
-  # base_dir: 根目录。
+  # base_dir: 根目录。软件「设置 → 下载位置」修改的就是这一项。
   # 此配置也支持引用环境变量，例如
   # base_dir: ${JM_DIR}/下载文件夹/
   base_dir: E:/download/Comic
@@ -91,7 +87,7 @@ dir_rule:
   # 1. 以'Bd'开头，表示根目录
   # 2. 文件夹每增加一层，使用 '_' 或者 '/' 区隔
   # 3. 用Pxxx或者Ayyy指代文件夹名，意思是 JmPhotoDetail.xxx / JmAlbumDetail的.yyy。
-  # xxx和yyy可以写什么需要看源码，或通过下面代码打印出所有可用的值
+  #    xxx和yyy可以写什么需要看源码，或通过下面代码打印出所有可用的值
   #
   # ```python
   # import jmcomic
@@ -99,25 +95,14 @@ dir_rule:
   # print(properties)
   # ```
   #
-  # 下面演示如果要使用禁漫网站的默认下载方式，该怎么写:
-  # 规则: 根目录 / 本子id / 章节序号 / 图片文件
-  # rule: 'Bd  / Aid   / Pindex'
-  # rule: 'Bd_Aid_Pindex'
-
-  # 默认规则是: 根目录 / 章节标题 / 图片文件
-  rule: Bd_Ptitle
+  # 当前规则「Bd / Aname / Pchapter」的含义（Pchapter 是本软件注册给 jmcomic 的自定义字段）:
+  #   单章本子:  根目录 / 本子名字 / 图片文件
+  #   多章本子:  根目录 / 本子名字 / 第N话 章节名 / 图片文件
+  # 这样一个本子的所有内容都在同一个文件夹里，仓库页显示的「名字」就是这个文件夹名。
+  #
+  # 如果想改回禁漫网站的默认下载方式（根目录 / 章节标题 / 图片文件），可改为：
+  # rule: Bd_Ptitle
+  rule: Bd / Aname / Pchapter
   # jmcomic v2.5.36 以后，支持使用python的f-string的语法组合文件夹名，下为示例
   # rule: Bd / Aauthor / (JM{Aid}-{Pindex})-{Pname}
   # {}大括号里的内容同样是写 Axxx 或 Pxxx，其他语法自行参考python f-string的语法
-"""
-
-path = Path(file_path)
-
-if path.is_file():
-    pass
-else:
-    # 确保父目录存在
-    path.parent.mkdir(parents=True, exist_ok=True)
-    # 直接用文本写入，保留注释和格式
-    with open(path, 'w', encoding='utf-8') as f:
-        f.write(option_data)
