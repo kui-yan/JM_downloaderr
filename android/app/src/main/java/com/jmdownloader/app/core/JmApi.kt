@@ -158,10 +158,14 @@ class JmApi(private val client: OkHttpClient) {
             )
         }.orEmpty().sortedBy { it.sort }
         val name = data.string("name") ?: throw JmNotFoundException("请求的本子不存在！")
+        // 单章本子：接口的 series 为空，本子自身就是唯一的章节（jmcomic 会自动补上，这里需要手动处理）
+        val episodeList = chapters.ifEmpty {
+            listOf(ChapterBrief(id = id, sort = 1, name = name.trim()))
+        }
         return AlbumInfo(
             id = id,
             name = name.trim(),
-            chapters = chapters,
+            chapters = episodeList,
             totalPhotos = data.int("total_photos") ?: 0,
         )
     }

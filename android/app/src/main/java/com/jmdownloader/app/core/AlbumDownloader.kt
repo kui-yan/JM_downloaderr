@@ -87,6 +87,10 @@ class AlbumDownloader(
                 jobs.add(PageJob(chapters[index].id, fileName, File(dir, "${Naming.stem(fileName)}.${if (fileName.lowercase().endsWith(".gif")) "gif" else format}")))
             }
         }
+        // 一个下载任务都没有（例如接口没有返回图片列表）时不能当作成功，否则会入库一条 0 页的空记录
+        if (jobs.isEmpty()) {
+            throw DownloadFailedException("没有获取到这个本子的图片列表，请稍后重试")
+        }
 
         val total = jobs.size
         val doneCounter = java.util.concurrent.atomic.AtomicInteger(0)
