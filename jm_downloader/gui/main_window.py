@@ -92,12 +92,14 @@ class MainWindow(QMainWindow):
         self.library_page.read_album.connect(self.open_reader)
         self.library_page.remove_album.connect(self.remove_from_library)
         self.library_page.go_search.connect(lambda: self.show_section("search"))
+        self.library_page.rebuild_requested.connect(self.rebuild_library_from_disk)
         self.search_page.open_entry.connect(self.open_search_entry)
         self.search_page.download_requested.connect(self.downloads.start)
         self.search_page.toast.connect(self.toast.show_message)
         self.settings_page.toast.connect(self.toast.show_message)
         self.settings_page.location_changed.connect(self.on_location_changed)
         self.settings_page.cache_cleared.connect(self.search_page.refresh_cards)
+        self.settings_page.library_changed.connect(self.library_page.refresh)
         self.detail_page.back_requested.connect(self.go_back)
         self.detail_page.read_requested.connect(self.open_reader)
         self.detail_page.download_requested.connect(self.downloads.start)
@@ -201,6 +203,10 @@ class MainWindow(QMainWindow):
 
     def on_location_changed(self) -> None:
         self.library_page.refresh()
+
+    def rebuild_library_from_disk(self) -> None:
+        """扫描下载目录，把磁盘上的本子重新登记进仓库（在后台线程执行，界面不卡顿）。"""
+        self.settings_page.rebuild_library()
 
     # ---------------- 下载回调 ----------------
     def _on_download_finished(self, album_id: str, album: library.Album) -> None:

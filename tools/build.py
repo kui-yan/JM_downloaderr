@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -50,6 +51,40 @@ def make_icon() -> Path:
     return ICON_PATH
 
 
+DIST_APP_DIR = ROOT / "dist" / APP_NAME
+# exe 同级目录里属于用户的数据：仓库记录 / 封面 / 设置（data\）和下载位置配置（option.yml）
+USER_DATA = ("data", "option.yml")
+BACKUP_DIR = ROOT / "build" / "_dist_user_data_backup"
+
+
+def _move(src: Path, dst: Path) -> None:
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    if dst.is_dir():
+        shutil.rmtree(dst)
+    elif dst.exists():
+        dst.unlink()
+    shutil.move(str(src), str(dst))
+
+
+def backup_user_data() -> None:
+    """PyInstaller 的 --noconfirm 会先清空 dist\\JMDownloader，所以先把用户数据挪到安全的地方。"""
+    if BACKUP_DIR.exists():
+        shutil.rmtree(BACKUP_DIR)
+    for name in USER_DATA:
+        src = DIST_APP_DIR / name
+        if src.exists():
+            _move(src, BACKUP_DIR / name)
+            print(f"已备份 {src} → {BACKUP_DIR / name}")
+
+
+def restore_user_data() -> None:
+    for name in USER_DATA:
+        src = BACKUP_DIR / name
+        if src.exists():
+            _move(src, DIST_APP_DIR / name)
+            print(f"已恢复 {DIST_APP_DIR / name}")
+
+
 def main() -> int:
     icon = make_icon()
     sep = ";" if sys.platform == "win32" else ":"
@@ -70,7 +105,17 @@ def main() -> int:
         str(ROOT / "main.py"),
     ]
     print(" ".join(cmd))
-    return subprocess.call(cmd, cwd=str(ROOT))
+    try:
+        backup_user_data()
+    except (OSError, shutil.Error) as e:
+        print(f"无法备份 dist 里的用户数据（JMDownloader.exe 可能正在运行）：{e}")
+        return 1
+    try:
+        code = subprocess.call(cmd, cwd=str(ROOT))
+    finally:
+        # 无论构建成功与否都把仓库数据放回去
+        restore_user_data()
+    return code
 
 
 if __name__ == "__main__":

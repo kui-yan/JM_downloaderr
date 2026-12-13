@@ -127,6 +127,7 @@ class SettingsPage(QWidget):
     toast = Signal(str, str)          # 文字, 类型
     cache_cleared = Signal()
     location_changed = Signal()
+    library_changed = Signal()
 
     def __init__(self, settings: AppSettings, parent=None):
         super().__init__(parent)
@@ -172,6 +173,38 @@ class SettingsPage(QWidget):
             self,
         )
 
+        # ---- 仓库 ----
+        self.library_label = QLabel("")
+        self.library_label.setObjectName("Muted")
+        rebuild_btn = QPushButton("从下载目录重建仓库")
+        rebuild_btn.setCursor(Qt.PointingHandCursor)
+        rebuild_btn.clicked.connect(self._rebuild_library)
+        clear_lib_btn = QPushButton("清空仓库")
+        clear_lib_btn.setObjectName("Danger")
+        clear_lib_btn.setCursor(Qt.PointingHandCursor)
+        clear_lib_btn.clicked.connect(self._clear_library)
+        library_card = QFrame()
+        library_card.setObjectName("Card")
+        library_layout = QHBoxLayout(library_card)
+        library_layout.setContentsMargins(24, 18, 24, 18)
+        library_layout.setSpacing(16)
+        library_text = QVBoxLayout()
+        library_text.setSpacing(6)
+        library_title = QLabel("仓库")
+        library_title.setObjectName("SectionTitle")
+        library_desc = QLabel(
+            "扫描下载目录，把里面的每个本子文件夹重新登记到仓库（优先读取文件夹里的 "
+            "album.json，没有则按文件夹名记为「本地」）。清空仓库只删记录，不删文件。"
+        )
+        library_desc.setObjectName("Muted")
+        library_desc.setWordWrap(True)
+        library_text.addWidget(library_title)
+        library_text.addWidget(library_desc)
+        library_text.addWidget(self.library_label)
+        library_layout.addLayout(library_text, 1)
+        library_layout.addWidget(rebuild_btn, 0, Qt.AlignVCenter)
+        library_layout.addWidget(clear_lib_btn, 0, Qt.AlignVCenter)
+
         # ---- 缓存 ----
         self.cache_label = QLabel("")
         self.cache_label.setObjectName("Muted")
@@ -205,6 +238,7 @@ class SettingsPage(QWidget):
         layout.setSpacing(14)
         layout.addWidget(self.title)
         layout.addWidget(location_card)
+        layout.addWidget(library_card)
         layout.addWidget(export_card)
         layout.addWidget(cache_card)
         layout.addStretch(1)
@@ -214,6 +248,7 @@ class SettingsPage(QWidget):
     # ---------------- 刷新 ----------------
     def refresh(self) -> None:
         self.path_label.setText(str(get_download_dir()))
+        self.library_label.setText(f"当前仓库：{len(library.list_albums())} 本")
         self.cache_label.setText(f"当前缓存大小：{_fmt_size(library_size())}")
 
     # ---------------- 下载位置 ----------------
@@ -254,6 +289,55 @@ class SettingsPage(QWidget):
             self.toast.emit(f"部分文件夹移动失败（{len(problems)} 项），详情见日志", "error")
         else:
             self.toast.emit("下载位置已修改，已下载的本子已一起移动", "success")
+
+    # ---------------- 仓库 ----------------
+    def rebuild_library(self) -> None:
+        """扫描下载目录，把磁盘上的本子重新登记进仓库。可从设置页或仓库页触发。"""
+        self._rebuild_library()
+
+    def _rebuild_library(self) -> None:
+        if self._busy:
+            return
+        base = get_download_dir()
+        answer = QMessageBox.question(
+            self, "重建仓库",
+            f"将扫描下载目录：\n{base}\n\n"
+            "把里面的每个本子文件夹重新加入仓库（同名会更新）。是否继续？",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.Yes,
+        )
+        if answer != QMessageBox.Yes:
+            return
+
+        def work(report):
+            report("正在扫描下载目录…")
+            return library.rebuild_from_disk(base)
+
+        self._run_task("正在扫描下载目录…", work, on_done=self._library_rebuilt)
+
+    def _library_rebuilt(self, count: int) -> None:
+        self.refresh()
+        self.library_changed.emit()
+        if count:
+            self.toast.emit(f"已从下载目录登记 {count} 本本子", "success")
+        else:
+            self.toast.emit("下载目录里没有找到本子", "error")
+
+    def _clear_library(self) -> None:
+        count = len(library.list_albums())
+        if count == 0:
+            self.toast.emit("仓库已经是空的", "info")
+            return
+        answer = QMessageBox.question(
+            self, "清空仓库",
+            f"将删除仓库里的 {count} 条记录（下载目录里的图片文件会保留）。是否继续？",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No,
+        )
+        if answer != QMessageBox.Yes:
+            return
+        removed = library.clear_albums()
+        self.refresh()
+        self.library_changed.emit()
+        self.toast.emit(f"已清空仓库（{removed} 条记录，文件保留）", "success")
 
     # ---------------- 导出 ----------------
     def _export_shelf(self) -> None:
@@ -325,7 +409,7 @@ class SettingsPage(QWidget):
         if self._busy:
             return
         self._busy = True
-        progress = QProgressDialog(title, None, 0, 100, self)
+        progress = QProgressDialog(title, None, 0, 100, self.window())
         progress.setWindowTitle("请稍候")
         progress.setWindowModality(Qt.WindowModal)
         progress.setMinimumDuration(0)

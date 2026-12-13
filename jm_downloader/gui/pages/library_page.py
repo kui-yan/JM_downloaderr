@@ -87,6 +87,7 @@ class LibraryPage(QWidget):
     read_album = Signal(object)            # library.Album（双击直接阅读）
     remove_album = Signal(str)              # album_id
     go_search = Signal()
+    rebuild_requested = Signal()
 
     def __init__(self, downloads: DownloadManager, parent=None):
         super().__init__(parent)
@@ -134,10 +135,14 @@ class LibraryPage(QWidget):
         go_btn.setObjectName("Primary")
         go_btn.setCursor(Qt.PointingHandCursor)
         go_btn.clicked.connect(self.go_search)
+        rebuild_btn = QPushButton("从下载目录恢复")
+        rebuild_btn.setCursor(Qt.PointingHandCursor)
+        rebuild_btn.clicked.connect(self.rebuild_requested)
         empty_layout.addWidget(icon_label)
         empty_layout.addWidget(empty_title)
         empty_layout.addWidget(empty_hint)
         empty_layout.addWidget(go_btn, 0, Qt.AlignHCenter)
+        empty_layout.addWidget(rebuild_btn, 0, Qt.AlignHCenter)
         empty_layout.addStretch(1)
 
         # ---- 网格 ----

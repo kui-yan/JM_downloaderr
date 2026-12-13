@@ -77,9 +77,10 @@ download:
 # 文件夹规则配置，决定图片文件存放在你的电脑上的哪个文件夹
 dir_rule:
   # base_dir: 根目录。软件「设置 → 下载位置」修改的就是这一项。
-  # 此配置也支持引用环境变量，例如
+  # 默认写相对路径 downloads，表示项目文件夹下的 downloads 目录；
+  # 换机器、搬动项目文件夹后依然有效。也可以写绝对路径或引用环境变量，例如
   # base_dir: ${JM_DIR}/下载文件夹/
-  base_dir: E:/download/Comic
+  base_dir: downloads
 
   # rule: 规则dsl。
   # 本项只建议了解编程的朋友定制，实现在这个类: jmcomic.jm_option.DirRule

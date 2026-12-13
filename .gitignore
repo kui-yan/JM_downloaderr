@@ -5,9 +5,22 @@ venv/
 data/
 dist/
 build/
+downloads/
 *.spec
 *.7z
 tools/shots/
 tools/export/
 *.log
 .toolchain/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.properties
+android/*.jks
+android/.kotlin/
+android/captures/
+*.apk
+*.aab

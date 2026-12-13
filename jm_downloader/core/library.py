@@ -8,13 +8,14 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sqlite3
 import threading
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
-from jm_downloader.paths import DB_FILE
+from jm_downloader.paths import COVERS_DIR, DB_FILE
 
 _lock = threading.Lock()
 
@@ -47,8 +48,13 @@ class Album:
 
     @property
     def jm_id(self) -> str:
-        """带 JM 前缀的车牌号，用于显示。"""
-        return f"JM{self.id}"
+        """带 JM 前缀的车牌号，用于显示；本地本子（拿不到车牌号）返回「本地」。"""
+        return f"JM{self.id}" if self.id.isdigit() else "本地"
+
+    @property
+    def is_local(self) -> bool:
+        """是否为「只有文件夹、没有车牌号」的本地本子（例如手动放进下载目录的）。"""
+        return not self.id.isdigit()
 
     def album_dir(self, base_dir: Path) -> Path:
         return base_dir if self.dir in ("", ".") else base_dir / self.dir
@@ -170,6 +176,121 @@ def count_albums() -> int:
             return int(conn.execute("SELECT COUNT(*) FROM albums").fetchone()[0])
         finally:
             conn.close()
+
+
+# ---------------- 本子文件夹自带的元数据（album.json） ----------------
+
+META_FILENAME = "album.json"
+
+
+def read_album_meta(album_dir: Path) -> dict:
+    """读取本子文件夹里的 album.json；不存在或损坏时返回空 dict。"""
+    path = Path(album_dir) / META_FILENAME
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_album_meta(album_dir: Path, album: Album) -> Path:
+    """把本子的车牌号与章节结构写进本子文件夹，方便换设备后重建仓库。"""
+    path = Path(album_dir) / META_FILENAME
+    data = {
+        "id": album.id,
+        "name": album.name,
+        "title": album.title,
+        "dir": album.dir,
+        "chapters": list(album.chapters),
+        "chapter_count": album.chapter_count,
+        "page_count": album.page_count,
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), "utf-8")
+    tmp.replace(path)
+    return path
+
+
+def _local_album_id(folder_name: str) -> str:
+    """没有车牌号的本地本子：用文件夹名的哈希生成一个稳定的 id。"""
+    digest = hashlib.sha1(folder_name.encode("utf-8")).hexdigest()[:12]
+    return f"local-{digest}"
+
+
+def clear_albums() -> int:
+    """清空仓库记录（不删除下载目录里的文件），返回清掉的条数。"""
+    with _lock:
+        conn = _connect()
+        try:
+            count = int(conn.execute("SELECT COUNT(*) FROM albums").fetchone()[0])
+            conn.execute("DELETE FROM albums")
+            conn.commit()
+        finally:
+            conn.close()
+    return count
+
+
+def rebuild_from_disk(base_dir: Path, skip_names: set[str] | None = None) -> int:
+    """
+    扫描下载目录，把磁盘上的本子文件夹重新登记进仓库。
+
+    - 每个一级子文件夹视作一个本子；
+    - 优先读取文件夹里的 album.json（车牌号、标题、章节结构）；
+    - 没有元数据时按文件夹名生成「本地」条目，章节结构从磁盘推断；
+    - 空文件夹（没有图片）自动跳过。
+
+    :returns: 成功登记的本子数量
+    """
+    from jm_downloader.core.files import list_album_pages, make_thumbnail, scan_album_folder
+
+    base = Path(base_dir)
+    base.mkdir(parents=True, exist_ok=True)
+    skip = set(skip_names or ())
+    count = 0
+    for entry in sorted(base.iterdir(), key=lambda p: p.name):
+        if not entry.is_dir() or entry.name.startswith(".") or entry.name in skip:
+            continue
+        meta = read_album_meta(entry)
+        chapters, page_count = scan_album_folder(entry)
+        if page_count == 0:
+            continue
+        album_id = str(meta.get("id") or "").strip() or _local_album_id(entry.name)
+        meta_chapters = meta.get("chapters")
+        if isinstance(meta_chapters, list) and meta_chapters:
+            chapters = [str(ch) for ch in meta_chapters]
+        chapters = [ch for ch in chapters if ch and ch != "."]
+        if len(chapters) <= 1:
+            chapters = []
+
+        first_page = None
+        for page in list_album_pages(base, entry, chapters):
+            if page.is_file():
+                first_page = page
+                break
+        cover_path = COVERS_DIR / f"{album_id}.jpg"
+        if first_page is None or not make_thumbnail(first_page, cover_path):
+            cover_path = None
+
+        record = Album(
+            id=album_id,
+            name=entry.name,
+            title=str(meta.get("title") or entry.name),
+            dir=entry.name,
+            chapters=chapters,
+            chapter_count=max(1, len(chapters) or 1),
+            page_count=page_count,
+            cover_path=str(cover_path) if cover_path else None,
+        )
+        upsert_album(record)
+        try:
+            write_album_meta(entry, record)
+        except OSError:
+            pass
+        count += 1
+    return count
 
 
 # 模块被 import 时自动建表

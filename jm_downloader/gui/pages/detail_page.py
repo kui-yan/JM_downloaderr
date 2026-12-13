@@ -186,6 +186,8 @@ class DetailPage(QWidget):
         self._set_downloading(False)
         self.title.setText(album.name)
         self.id_label.setText(album.jm_id)
+        # 本地本子（手动放进下载目录、没有车牌号）不需要复制车牌号
+        self.copy_btn.setVisible(not album.is_local)
         chapters = f"{album.chapter_count} 章  ·  " if album.chapter_count > 1 else ""
         added = album.added_at.split(" ")[0] if album.added_at else ""
         self.meta_label.setText(f"{chapters}{album.page_count} 页" + (f"  ·  入库于 {added}" if added else ""))
@@ -212,6 +214,7 @@ class DetailPage(QWidget):
         self._set_downloading(False)
         self.title.setText(entry.name or entry.title or entry.jm_id)
         self.id_label.setText(entry.jm_id)
+        self.copy_btn.setVisible(True)
         if in_library is not None:
             chapters = f"{in_library.chapter_count} 章  ·  " if in_library.chapter_count > 1 else ""
             self.meta_label.setText(f"已在仓库中  ·  {chapters}{in_library.page_count} 页")

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import threading
 from dataclasses import dataclass, field, asdict
@@ -10,11 +11,13 @@ from pathlib import Path
 
 import yaml
 
-from jm_downloader.paths import SETTINGS_FILE, OPTION_YML
+from jm_downloader.paths import APP_DIR, SETTINGS_FILE, OPTION_YML
 
 _lock = threading.Lock()
 
-DEFAULT_DOWNLOAD_DIR = str(Path("E:/download/Comic"))
+# 默认下载目录：相对项目根目录。写进 option.yml 的也是相对路径，
+# 这样整个项目文件夹搬到别处、或拷到别的机器，下载位置依然有效。
+DEFAULT_DOWNLOAD_DIR = "downloads"
 
 
 @dataclass
@@ -77,12 +80,36 @@ def _load_option_data() -> dict:
     return data
 
 
+def _resolve_download_dir(raw: str) -> Path:
+    """把 option.yml 里的 base_dir 解析成绝对路径。
+
+    支持相对路径（相对项目根目录）、``${ENV}`` 环境变量和 ``~``。
+    """
+    text = str(raw).replace("\\", "/").strip()
+    if "${" in text or "$" in text:
+        text = os.path.expandvars(text)
+    path = Path(text).expanduser()
+    if not path.is_absolute():
+        path = APP_DIR / path
+    return path
+
+
+def _stored_download_dir(path: Path) -> str:
+    """写回 option.yml 时，项目内的目录尽量存成相对路径，项目外才存绝对路径。"""
+    path = Path(path)
+    try:
+        rel = path.resolve().relative_to(APP_DIR.resolve())
+        return rel.as_posix() or "."
+    except (ValueError, OSError):
+        return path.as_posix()
+
+
 def get_download_dir() -> Path:
-    """读取 option.yml 里配置的下载根目录。"""
+    """读取 option.yml 里配置的下载根目录（返回绝对路径）。"""
     with _lock:
         data = _load_option_data()
     raw = (data.get("dir_rule") or {}).get("base_dir") or DEFAULT_DOWNLOAD_DIR
-    return Path(str(raw).replace("\\", "/"))
+    return _resolve_download_dir(raw)
 
 
 def set_download_dir(new_dir: Path) -> None:
@@ -90,11 +117,12 @@ def set_download_dir(new_dir: Path) -> None:
     修改 option.yml 里的下载根目录。
 
     只替换 ``base_dir:`` 这一行，其余内容（尤其是注释）原样保留。
+    项目文件夹内的目录会存成相对路径（例如 ``downloads``）。
     """
     new_dir = Path(new_dir)
     with _lock:
         text = OPTION_YML.read_text("utf-8")
-        line = f"base_dir: {new_dir.as_posix()}"
+        line = f"base_dir: {_stored_download_dir(new_dir)}"
         if _BASE_DIR_RE.search(text):
             text = _BASE_DIR_RE.sub(lambda m: f"{m.group(1)}{line}", text, count=1)
         else:

@@ -143,7 +143,12 @@ def build_option() -> "jmcomic.JmOption":
         from jm_downloader.option_template import ensure_option_file
         ensure_option_file()
     register_dir_fields()
-    return jmcomic.create_option_by_file(str(OPTION_YML))
+    option = jmcomic.create_option_by_file(str(OPTION_YML))
+    # option.yml 里的 base_dir 可能是相对路径（默认 downloads）。jmcomic 会按
+    # 当前工作目录把它变成绝对路径，这里统一覆盖成「相对项目根目录」解析后的
+    # 绝对路径，保证无论从哪个目录启动，下载都落在项目文件夹里。
+    option.dir_rule.base_dir = str(get_download_dir())
+    return option
 
 
 def _new_client(option):
@@ -374,6 +379,12 @@ def download_album(album_id: str, on_progress: ProgressCallback | None = None,
         cover_path=str(cover_path) if cover_path else None,
     )
     library.upsert_album(record)
+    # 在本子文件夹里写一份元数据，这样把下载目录拷到手机 / 换电脑后，
+    # 仅凭文件夹本身就能重建仓库（车牌号、标题、章节结构都不会丢）。
+    try:
+        library.write_album_meta(album_dir, record)
+    except OSError as e:
+        log.warning("写入本子元数据失败 [%s]: %s", album_dir, e)
     return record
 
 
