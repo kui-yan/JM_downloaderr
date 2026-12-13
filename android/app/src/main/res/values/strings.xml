@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">JM Downloader</string>
+    <string name="nav_library">仓库</string>
+    <string name="nav_search">搜索</string>
+    <string name="nav_settings">设置</string>
+    <string name="download_channel_name">下载</string>
+    <string name="download_channel_desc">本子下载进度</string>
+</resources>
