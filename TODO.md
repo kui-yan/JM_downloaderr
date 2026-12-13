@@ -19,6 +19,9 @@
 
 ## 二、需要你手动验证（我无法在电脑上完成）
 
+- [ ] **安卓真机重新测试单章本子**（2026-12-13 修复）：安装新 APK 后，搜索 JM1479156 或 JM1492927 下载，
+      确认显示的页数大于 0（应为 24 页 / 59 页）、有封面、可以「开始阅读」。
+      旧版本里这两本会入库成「0 页 / 无封面 / 找不到文件夹」，需要先「移出仓库」或「清空仓库」再重新下载。
 - [ ] **安卓真机安装测试**：把 `android\app\build\outputs\apk\release\app-release.apk` 传到手机安装
       （需在系统设置里允许「安装未知来源应用」）。首次打开请授予「所有文件访问权限」和通知权限。
 - [ ] **安卓下载流程**：搜索一个车牌号 → 下载 → 确认图片完整、能阅读、进度通知正常。
@@ -79,7 +82,7 @@
 # 安卓版
 .venv\Scripts\python.exe android\tools\setup_toolchain.py   # 首次：下载便携 JDK17 / Android SDK / Gradle
 .venv\Scripts\python.exe android\tools\build.py             # 构建 debug + release APK
-.venv\Scripts\python.exe android\tools\build.py test        # 单元测试（21 项，含 Robolectric 截图）
+.venv\Scripts\python.exe android\tools\build.py test        # 单元测试（27 项，含 Robolectric 截图；2 项联网测试默认跳过）
 .venv\Scripts\python.exe android\tools\build.py --network-test   # 需要联网的接口测试
 ```
 
@@ -94,4 +97,4 @@ APK 输出：`android\app\build\outputs\apk\{debug,release}\app-*.apk`
 | `master` | 桌面版（Python + PySide6） | 只提交桌面相关改动 |
 | `android` | 桌面版 + 安卓版（`android/`） | 安卓改动提交到这里；桌面改动先提交 master，再 `git merge master` 进来 |
 
-当前提交：`master` = `39c605b`，`android` = `13ec360`（已包含 master 的全部改动）。
+当前提交：`master` = `5598fdd`，`android` = `e0de9e7`（已包含 master 的全部改动）。
