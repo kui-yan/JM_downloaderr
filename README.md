@@ -146,3 +146,15 @@ JM_downloader/
 
 - **查询 / 下载失败**：多为网络问题或域名失效。可在 `option.yml` 的 `client.domain.api` 里调整域名顺序（把可用域名放最前面）。下载过程中个别图片失败会自动重试，仍失败时重新点击下载即可续传（已下载的图片不会重复下载）。
 - **日志**：`data/logs/app.log`。
+
+## AI 声明
+
+本项目在开发过程中使用了 AI 辅助：
+
+- 桌面版（Python + PySide6）的核心逻辑、图形界面、测试与打包脚本由 AI 编程助手（WorkBuddy）协作编写。
+  其中 `album.json` 元数据、相对路径下载目录、从下载目录重建仓库等改动最初由另一个 AI（DeepSeek）提出，
+  经审查、补充测试并完善后合入。
+- 安卓版（`android/`，Kotlin + Jetpack Compose）由 AI 协作完成。
+- 项目依赖的开源库（[jmcomic](https://github.com/hect0x7/JMComic-Crawler-Python)、PySide6、OkHttp、Jetpack Compose 等）版权归各自作者所有。
+
+AI 生成的代码已通过项目内的测试，但不对其正确性与稳定性作任何担保，请自行评估后使用。
